@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>War Counter Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+      <link rel="icon" href="./cover page.png" type="image/x-icon">
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen bg-[#f5f5dc] text-[#722f37]">
+    <custom-navbar></custom-navbar>
+  <style>
+    body {
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    /* Progress bar */
+    .progress-container {
+      height: 30px;
+      background-color: #d9c9a9;
+      border-radius: 15px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #722f37, #8b4513);
+      border-radius: 15px;
+      transition: width 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      color: #f5f5dc;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(114, 47, 55, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(114, 47, 55, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(114, 47, 55, 0);
+      }
+    }
+    .max-progress {
+      animation: pulse 1.5s infinite;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f5f5dc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #722f37;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #5c232c;
+    }
+  </style>
+
+  <div id="app" class="container mx-auto px-4 py-8">
+    <!-- Dealer Login Section -->
+    <div
+      id="dealer-login"
+      class="max-w-md mx-auto bg-[#f8f1d9] border border-[#722f37] rounded-lg p-6 shadow-lg"
+    >
+      <div class="text-center mb-6">
+        <h1 class="text-3xl font-bold text-[#722f37]">
+          War Counter Command Center
+        </h1>
+        <p class="text-[#8b4513] mt-2">Dealer Access Only</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label
+            for="dealer-name"
+            class="block text-sm font-medium text-[#722f37] mb-1"
+            >Dealer Name</label
+          >
+          <input
+            type="text"
+            id="dealer-name"
+            class="w-full px-4 py-2 bg-[#f5f5dc] border border-[#722f37] rounded-md focus:ring-2 focus:ring-[#722f37] focus:border-transparent text-[#722f37]"
+            placeholder="Enter your name"
+          />
+        </div>
+        <button
+          id="login-btn"
+          class="w-full bg-[#722f37] hover:bg-[#5c232c] text-[#f5f5dc] font-bold py-2 px-4 rounded transition duration-200"
+        >
+          Generate Access Code <i data-feather="key" class="inline ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Section -->
+    <div id="game-section" class="hidden mt-8">
+      <div class="text-center mb-8">
+        <h2 class="text-2xl font-bold text-[#722f37]">
+          War Progress Dashboard
+        </h2>
+        <p id="access-code-display" class="text-[#8b4513] mt-2">
+          Access Code: <span id="code" class="font-mono text-[#722f37]"></span>
+        </p>
+        <p id="dealer-name-display" class="text-[#8b4513]">
+          Dealer: <span id="dealer" class="text-[#722f37]"></span>
+        </p>
+      </div>
+
+      <div
+        id="counters-container"
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4"
+      ></div>
+
+      <div class="mt-8 text-center">
+        <button
+          id="reset-btn"
+          class="bg-[#722f37] hover:bg-[#5c232c] text-[#f5f5dc] font-bold py-2 px-6 rounded-full transition duration-200"
+        >
+          Reset All <i data-feather="refresh-cw" class="inline ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div
+      id="victory-modal"
+      class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-70 hidden z-50"
+    >
+      <div class="bg-[#f8f1d9] border border-[#722f37] rounded-lg p-8 max-w-md w-full mx-4 text-center">
+        <i data-feather="award" class="w-16 h-16 text-[#722f37] mx-auto mb-4"></i>
+        <h3 class="text-2xl font-bold text-[#722f37] mb-2">
+          Victory Achieved!
+        </h3>
+        <p id="victory-message" class="text-[#8b4513] mb-6">
+          Player has reached the victory threshold!
+        </p>
+        <button
+          id="close-modal-btn"
+          class="bg-[#722f37] hover:bg-[#5c232c] text-[#f5f5dc] font-bold py-2 px-6 rounded transition duration-200"
+        >
+          Continue <i data-feather="chevron-right" class="inline ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    feather.replace();
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const dealerLogin = document.getElementById("dealer-login");
+      const gameSection = document.getElementById("game-section");
+      const dealerNameInput = document.getElementById("dealer-name");
+      const loginBtn = document.getElementById("login-btn");
+      const dealerNameDisplay = document.getElementById("dealer");
+      const accessCodeDisplay = document.getElementById("code");
+      const countersContainer = document.getElementById("counters-container");
+      const resetBtn = document.getElementById("reset-btn");
+      const victoryModal = document.getElementById("victory-modal");
+      const victoryMessage = document.getElementById("victory-message");
+      const closeModalBtn = document.getElementById("close-modal-btn");
+
+      let players = [
+        { id: 1, name: "King", value: 0 },
+        { id: 2, name: "Servant", value: 0 },
+        { id: 3, name: "Knight", value: 0 },
+        { id: 4, name: "Farmer", value: 0 },
+        { id: 5, name: "Peasant", value: 0 },
+      ];
+
+      let currentThreshold = 140;
+      let firstWinner = null;
+      let secondWinner = null;
+
+      function generateAccessCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 5; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      }
+
+      function createCounterElement(player) {
+        const progressPercentage = Math.min(
+          Math.max((player.value / currentThreshold) * 100, 0),
+          100
+        );
+
+        return `
+          <div class="bg-[#f8f1d9] border border-[#722f37] rounded-lg p-4 shadow-md" data-id="${player.id}">
+              <div class="flex justify-between items-center mb-2">
+                  <h3 class="font-bold text-lg text-[#722f37]">${player.name}</h3>
+                  <span class="text-[#8b4513] font-mono">${player.value}/${currentThreshold}</span>
+              </div>
+              <div class="progress-container mb-4">
+                  <div class="progress-bar ${player.value >= 140 ? "max-progress" : ""}" 
+                      style="width: ${progressPercentage}%">
+                      ${player.value >= 100 ? player.value : ""}
+                  </div>
+              </div>
+              <div class="flex space-x-2">
+                  <button class="win-btn flex-1 bg-[#722f37] hover:bg-[#5c232c] text-[#f5f5dc] py-1 px-3 rounded transition duration-200">
+                      <i data-feather="plus" class="inline mr-1"></i> War winner (Gain 3)
+                  </button>
+                  <button class="win2-btn flex-1 bg-[#8b4513] hover:bg-[#5c232c] text-[#f5f5dc] py-1 px-3 rounded transition duration-200">
+                      <i data-feather="plus" class="inline mr-1"></i> shield defense (Gain 2)
+                  </button>
+                  <button class="lose-btn flex-1 bg-[#b23a48] hover:bg-[#8b2e3b] text-[#f5f5dc] py-1 px-3 rounded transition duration-200">
+                      <i data-feather="minus" class="inline mr-1"></i> War loss or broken shield (Lose 2)
+                  </button>
+              </div>
+          </div>
+      `;
+      }
+
+      function renderCounters() {
+        countersContainer.innerHTML = "";
+        players.forEach((player) => {
+          countersContainer.innerHTML += createCounterElement(player);
+        });
+        feather.replace();
+        setupEventListeners();
+      }
+
+      function setupEventListeners() {
+        document.querySelectorAll(".win-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const playerId = parseInt(
+              this.closest("[data-id]").getAttribute("data-id")
+            );
+            updateCounter(playerId, 3);
+          });
+        });
+
+        document.querySelectorAll(".win2-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const playerId = parseInt(
+              this.closest("[data-id]").getAttribute("data-id")
+            );
+            updateCounter(playerId, 2);
+          });
+        });
+
+        document.querySelectorAll(".lose-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const playerId = parseInt(
+              this.closest("[data-id]").getAttribute("data-id")
+            );
+            updateCounter(playerId, -2);
+          });
+        });
+      }
+
+      function updateCounter(playerId, change) {
+        const player = players.find((p) => p.id === playerId);
+        if (!player) return;
+
+        player.value = Math.min(Math.max(player.value + change, 0), currentThreshold);
+        renderCounters();
+
+        if (!firstWinner && player.value >= 140) {
+          firstWinner = player.id;
+          currentThreshold = 180;
+          victoryMessage.textContent = `${player.name} has reached 140 first! New threshold is 180 for others!`;
+          victoryModal.classList.remove("hidden");
+        } else if (!secondWinner && player.value >= 180 && player.id == firstWinner) {
+          secondWinner = player.id;
+          currentThreshold = 220;
+          victoryMessage.textContent = `${player.name} has reached 180 first! New threshold is 220 for others!`;
+          victoryModal.classList.remove("hidden");
+        } else if (player.value >= currentThreshold && player.id == firstWinner && player.id == secondWinner) {
+          victoryMessage.textContent = `${player.name} has achieved victory with ${player.value} points!`;
+          victoryModal.classList.remove("hidden");
+        }
+      }
+
+      function resetCounters() {
+        players.forEach((player) => {
+          player.value = 0;
+        });
+        currentThreshold = 140;
+        firstWinner = null;
+        secondWinner = null;
+        renderCounters();
+      }
+
+      loginBtn.addEventListener("click", function () {
+        const dealerName = dealerNameInput.value.trim();
+        if (!dealerName) {
+          alert("Please enter your dealer name");
+          return;
+        }
+
+        const accessCode = generateAccessCode();
+
+        dealerNameDisplay.textContent = dealerName;
+        accessCodeDisplay.textContent = accessCode;
+
+        dealerLogin.classList.add("hidden");
+        gameSection.classList.remove("hidden");
+
+        renderCounters();
+      });
+
+      resetBtn.addEventListener("click", resetCounters);
+      closeModalBtn.addEventListener("click", function () {
+        victoryModal.classList.add("hidden");
+      });
+    });
+  </script>
+  <script>
+        feather.replace();
+        class CustomNavbar extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `
+      <style>
+        nav {
+          background-color: #722F37;
+          padding: 1.5rem 2rem;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .logo {
+          color: white;
+          font-family: 'Playfair Display', serif;
+          font-weight: 700;
+          font-size: 1.5rem;
+          letter-spacing: 1px;
+        }
+        .nav-links {
+          display: flex;
+          gap: 2rem;
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          align-items: center;
+        }
+        a {
+          color: white;
+          text-decoration: none;
+          font-weight: 500;
+          transition: opacity 0.2s;
+          font-size: 1.1rem;
+        }
+        a:hover {
+          opacity: 0.9;
+        }
+       
+      </style>
+      <nav>
+        <a href="rulebook.html" class="logo">The Rivals</a>
+        <ul class="nav-links">
+          <li><a href="rulebook.html">Home</a></li>
+          <li><a href="./index.html#contact">Contact</a></li>
+          </li>
+        </ul>
+      </nav>
+    `;
+  }
+}
+customElements.define('custom-navbar', CustomNavbar);
+    </script>
+</body>
+</html>
